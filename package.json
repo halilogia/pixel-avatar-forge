@@ -1,0 +1,28 @@
+{
+  "name": "pixel-avatar-forge",
+  "version": "2.0.0",
+  "description": "Zero-dependency parametric pixel-art avatar & item generator with deterministic DNA/seeds, expression overlays, pure-JS PNG encoding, CLI, and live studio UI.",
+  "main": "./src/index.js",
+  "bin": {
+    "paf": "./bin/paf.js",
+    "pixel-avatar-forge": "./bin/paf.js"
+  },
+  "scripts": {
+    "test": "node --test tests/forge.test.mjs",
+    "serve": "node bin/paf.js serve --port 4173",
+    "showcase": "node bin/paf.js batch --count 24 --mode natural --scale 2 --out docs/showcase-avatars.png"
+  },
+  "keywords": [
+    "pixel-art",
+    "avatar-generator",
+    "procedural",
+    "spritesheet",
+    "godot",
+    "zero-dependency",
+    "png"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

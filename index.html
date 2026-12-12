@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Avatar Forge — Modüler 48×48 Piksel Karakter Stüdyosu</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge">48×48</div>
+      <div>
+        <h1>Pixel Avatar Forge</h1>
+        <p class="subtitle">Modüler Paper Doll Piksel Portre Sistemi</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="combo-pill" title="Toplam benzersiz kombinasyon sayısı">
+        <span class="combo-label">Olası Kombinasyon:</span>
+        <strong id="comboCount">—</strong>
+      </div>
+      <nav class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-view="editor">Editör</button>
+        <button class="mode-tab" data-view="batch">Toplu Üretim</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="editorView" class="workspace">
+    <!-- Left Stage -->
+    <section class="stage-panel">
+      <div class="canvas-frame">
+        <canvas id="previewCanvas" width="384" height="384"></canvas>
+        <canvas id="gridOverlay" width="384" height="384" class="hidden"></canvas>
+      </div>
+
+      <div class="stage-toggles">
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggleGrid" />
+          <span>Piksel Izgara</span>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggleTransparent" />
+          <span>Şeffaf Fon</span>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggleOutline" checked />
+          <span>Dış Çizgi (Outline)</span>
+        </label>
+      </div>
+
+      <div class="action-grid">
+        <button class="btn btn-primary" id="btnRandNatural">Doğal Rastgele</button>
+        <button class="btn btn-secondary" id="btnRandFull">Tam Rastgele</button>
+        <button class="btn btn-accent" id="btnRandFantasy">Fantastik</button>
+        <button class="btn btn-ghost" id="btnReset">Sıfırla</button>
+      </div>
+
+      <div class="export-bar">
+        <span class="bar-label">PNG İndir:</span>
+        <div class="export-buttons">
+          <button class="btn btn-sm" data-export-scale="1">1× (48px)</button>
+          <button class="btn btn-sm" data-export-scale="4">4× (192px)</button>
+          <button class="btn btn-sm" data-export-scale="8">8× (384px)</button>
+          <button class="btn btn-sm" data-export-scale="16">16× (768px)</button>
+        </div>
+      </div>
+
+      <div class="dna-bar">
+        <label for="expressionSelect" class="bar-label">İfade (Expression):</label>
+        <div class="dna-controls">
+          <select id="expressionSelect" class="btn btn-sm" style="flex:1; text-align:left;">
+            <option value="neutral" selected>Nötr (neutral)</option>
+            <option value="happy">Mutlu (happy)</option>
+            <option value="skeptical">Şüpheci (skeptical)</option>
+            <option value="angry">Kızgın (angry)</option>
+            <option value="shocked">Şaşkın (shocked)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dna-bar">
+        <label for="seedInput" class="bar-label">Seed (Deterministik):</label>
+        <div class="dna-controls">
+          <input type="number" id="seedInput" placeholder="Örn: 1337" spellcheck="false" />
+          <button class="btn btn-sm" id="btnApplySeed">Üret</button>
+        </div>
+      </div>
+
+      <div class="dna-bar">
+        <label for="dnaInput" class="bar-label">Karakter DNA Kodu:</label>
+        <div class="dna-controls">
+          <input type="text" id="dnaInput" spellcheck="false" />
+          <button class="btn btn-sm" id="btnCopyDna">Kopyala</button>
+          <button class="btn btn-sm" id="btnApplyDna">Uygula</button>
+        </div>
+      </div>
+
+      <details class="layer-stack-box">
+        <summary>Katman Yığını (Paper Doll Z-Sırası)</summary>
+        <ul id="layerStackList" class="layer-stack-list"></ul>
+      </details>
+    </section>
+
+    <!-- Right Inspector -->
+    <section class="inspector-panel">
+      <div class="category-tabs" id="categoryTabs">
+        <button class="cat-tab active" data-cat="face">Yüz</button>
+        <button class="cat-tab" data-cat="hair">Saç</button>
+        <button class="cat-tab" data-cat="facialHair">Sakal &amp; Bıyık</button>
+        <button class="cat-tab" data-cat="accessories">Toka &amp; Aksesuar</button>
+        <button class="cat-tab" data-cat="clothes">Kıyafet</button>
+        <button class="cat-tab" data-cat="background">Arka Plan</button>
+      </div>
+
+      <div id="inspectorContent" class="inspector-content"></div>
+    </section>
+  </main>
+
+  <!-- Batch Generator View -->
+  <main id="batchView" class="batch-workspace hidden">
+    <section class="batch-controls">
+      <div class="control-group">
+        <label for="batchCount">Adet</label>
+        <select id="batchCount">
+          <option value="12">12 Karakter</option>
+          <option value="24" selected>24 Karakter</option>
+          <option value="48">48 Karakter</option>
+          <option value="96">96 Karakter</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="batchMode">Üretim Modu</label>
+        <select id="batchMode">
+          <option value="natural" selected>Doğal</option>
+          <option value="full">Tam Rastgele</option>
+          <option value="fantasy">Fantastik</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="batchScale">Sheet Ölçeği</label>
+        <select id="batchScale">
+          <option value="1">1× (48px)</option>
+          <option value="2" selected>2× (96px)</option>
+          <option value="4">4× (192px)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="btnGenerateBatch">Koleksiyon Üret</button>
+      <button class="btn btn-secondary" id="btnDownloadSheet" disabled>Sprite Sheet PNG İndir</button>
+      <button class="btn btn-ghost" id="btnDownloadMeta" disabled>Metadata JSON İndir</button>
+    </section>
+
+    <p class="batch-hint">İpucu: Herhangi bir karaktere tıklayarak onu Editör ekranına yükleyebilirsiniz.</p>
+    <div id="batchGrid" class="batch-grid"></div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/png-encoder.js"></script>
+  <script src="js/palettes.js"></script>
+  <script src="js/pixel-grid.js"></script>
+  <script src="js/traits-base.js"></script>
+  <script src="js/traits-face.js"></script>
+  <script src="js/traits-hair-acc.js"></script>
+  <script src="js/composer.js"></script>
+  <script src="js/item-forge.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
