@@ -9,6 +9,8 @@ require('../js/traits-face.js');
 require('../js/traits-hair-acc.js');
 require('../js/composer.js');
 require('../js/item-forge.js');
+require('../js/ui-forge.js');
+require('../js/surface-forge.js');
 
 const PF = globalThis.PixelForge;
 
@@ -20,8 +22,13 @@ module.exports = {
   Traits: PF.Traits,
   Composer: PF.Composer,
   ItemForge: PF.ItemForge,
+  UIForge: PF.UIForge,
+  SurfaceForge: PF.SurfaceForge,
   EXPRESSIONS: PF.Composer.EXPRESSIONS,
   ITEM_IDS: PF.ItemForge.ITEM_IDS,
+  UI_FRAME_IDS: PF.UIForge.UI_FRAME_IDS,
+  UI_ICON_IDS: PF.UIForge.UI_ICON_IDS,
+  SURFACE_IDS: PF.SurfaceForge.SURFACE_IDS,
   composeAvatar(config, opts) {
     return PF.Composer.compose(config || PF.Composer.createDefaultConfig(), opts);
   },
@@ -30,6 +37,15 @@ module.exports = {
   },
   renderItem(id, opts) {
     return PF.ItemForge.renderItem(id, opts);
+  },
+  renderUIFrame(id, opts) {
+    return PF.UIForge.renderUIFrame(id, opts);
+  },
+  renderUIIcon(id, opts) {
+    return PF.UIForge.renderUIIcon(id, opts);
+  },
+  renderSurface(id) {
+    return PF.SurfaceForge.renderSurface(id);
   },
   generateBatchSheet(count, mode, scale, opts) {
     return PF.Composer.generateBatchSheet(count, mode, scale, opts);

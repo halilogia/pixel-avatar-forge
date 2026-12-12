@@ -8,8 +8,13 @@ const {
   PixelGrid,
   Composer,
   ItemForge,
+  UIForge,
+  SurfaceForge,
   EXPRESSIONS,
-  ITEM_IDS
+  ITEM_IDS,
+  UI_FRAME_IDS,
+  UI_ICON_IDS,
+  SURFACE_IDS
 } = require('../src/index.js');
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -137,4 +142,35 @@ test('ItemForge generateItemsSheet and Composer generateBatchSheet work headless
   const dims = readPngDims(avatarPng);
   assert.equal(dims.width, 3 * 96);
   assert.equal(dims.height, 2 * 96);
+});
+
+test('UIForge renders all 9-slice frames and 12 UI icons as valid PNGs', () => {
+  assert.ok(UI_FRAME_IDS.includes('hud_medallion'));
+  assert.ok(UI_FRAME_IDS.includes('museum_plaque'));
+  assert.ok(UI_FRAME_IDS.includes('icon_btn_normal'));
+  assert.equal(UI_ICON_IDS.length, 12);
+
+  for (const id of UI_FRAME_IDS) {
+    const grid = UIForge.renderUIFrame(id);
+    const meta = UIForge.getUIFrameMeta(id, 2);
+    const dims = readPngDims(grid.toPNGBuffer(2));
+    assert.equal(dims.width, meta.width);
+    assert.equal(dims.height, meta.height);
+  }
+  for (const id of UI_ICON_IDS) {
+    const grid = UIForge.renderUIIcon(id);
+    const dims = readPngDims(grid.toPNGBuffer(2));
+    assert.equal(dims.width, 32);
+    assert.equal(dims.height, 32);
+  }
+});
+
+test('SurfaceForge renders all 6 parametric tileable surface textures', () => {
+  assert.equal(SURFACE_IDS.length, 6);
+  for (const id of SURFACE_IDS) {
+    const grid = SurfaceForge.renderSurface(id);
+    const dims = readPngDims(grid.toPNGBuffer(1));
+    assert.equal(dims.width, grid.width);
+    assert.equal(dims.height, grid.height);
+  }
 });

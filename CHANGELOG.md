@@ -4,6 +4,13 @@ All notable changes to Pixel Avatar Forge are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-12
+
+### Added
+- **Procedural 9-Slice UI Kit (`js/ui-forge.js`, `PixelForge.UIForge`)**: 13 Godot-ready 9-slice pixel-art frames (`hud_medallion`, `icon_btn_normal`/`hover`/`pressed`, `museum_plaque`, `badge_gold`/`green`/`red`, `bar_track`/`bar_fill_green`/`bar_fill_gold`, `pip_lit`/`pip_dim`) + 12 crisp 16×16 UI icons (`coin`, `calendar`, `star`, `bag`, `moon`, `gear`, `magnifier`, `heart`, `wrench`, `bell`, `stamp_ok`, `stamp_warn`).
+- **Procedural Surface Textures (`js/surface-forge.js`, `PixelForge.SurfaceForge`)**: 6 seamless/tileable pixel-art materials (`wood_planks`, `stone_tile`, `velvet`, `kilim_rug`, `landscape_painting`, `counter_grain`).
+- **New CLI Commands**: `paf ui-pack` (exports 9-slice frames + icons + `manifest.json` with 9-slice margins) and `paf surfaces` (exports surface textures + `manifest.json`).
+
 ## [2.0.1] - 2026-12-12
 
 ### Changed

@@ -35,6 +35,12 @@ node bin/paf.js item --id pocket_watch --scale 4 --condition 100 --rarity rare -
 # Export Godot 4 asset pack + manifest.json files
 node bin/paf.js godot-pack --out-dir ./assets --avatars 24 --scale 4
 
+# Export 9-slice pixel-art UI kit + 12 UI icons + manifest.json
+node bin/paf.js ui-pack --out-dir ./assets/ui/kit --scale 2
+
+# Export tileable pixel-art surface textures + manifest.json
+node bin/paf.js surfaces --out-dir ./assets/surfaces --scale 1
+
 # Launch live browser studio server
 node bin/paf.js serve --port 4173
 ```

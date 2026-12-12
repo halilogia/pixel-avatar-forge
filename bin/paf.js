@@ -7,8 +7,13 @@ const http = require('http');
 const {
   Composer,
   ItemForge,
+  UIForge,
+  SurfaceForge,
   EXPRESSIONS,
-  ITEM_IDS
+  ITEM_IDS,
+  UI_FRAME_IDS,
+  UI_ICON_IDS,
+  SURFACE_IDS
 } = require('../src/index.js');
 
 const ARCHETYPE_HINTS = ['collector', 'desperate', 'shrewd', 'naive', 'shady', 'vip'];
@@ -61,13 +66,15 @@ function writePNG(filePath, grid, scale) {
 }
 
 function printHelp() {
-  console.log(`Pixel Avatar Forge v2.0.0 — Zero-dependency procedural pixel art CLI
+  console.log(`Pixel Avatar Forge v2.1.0 — Zero-dependency procedural pixel art CLI
 
 Usage:
   paf avatar [--seed N] [--dna CODE] [--expr neutral|happy|skeptical|angry|shocked] [--scale 4] [--transparent] [--no-outline] [--out file.png]
   paf expressions [--seed N] [--dna CODE] [--scale 4] [--transparent] [--out-dir dir]
   paf batch [--count 24] [--mode natural|fantasy|full] [--scale 2] [--seed N] [--transparent] [--out sheet.png]
   paf item [--id pocket_watch] [--scale 4] [--condition 100] [--rarity common|rare|epic|legendary] [--out file.png]
+  paf ui-pack [--out-dir path] [--scale 2]
+  paf surfaces [--out-dir path] [--scale 1]
   paf godot-pack [--out-dir path] [--avatars 24] [--scale 4]
   paf serve [--port 4173]
 `);
@@ -295,6 +302,74 @@ function cmdGodotPack(flags) {
   console.log(`  Items:   ${items.length} PNGs (${32 * scale}x${32 * scale})`);
 }
 
+function cmdUiPack(flags) {
+  const outDir = path.resolve(flags['out-dir'] || './ui-kit');
+  const scale = Math.max(1, Math.min(6, Number(flags.scale) || 2));
+  const framesDir = outDir;
+  const iconsDir = path.join(outDir, 'icons');
+  ensureDir(framesDir);
+  ensureDir(iconsDir);
+
+  const frames = {};
+  UI_FRAME_IDS.forEach((id) => {
+    const grid = UIForge.renderUIFrame(id);
+    const filename = `${id}.png`;
+    writePNG(path.join(framesDir, filename), grid, scale);
+    frames[id] = Object.assign(UIForge.getUIFrameMeta(id, scale), { file: filename });
+  });
+
+  const icons = {};
+  UI_ICON_IDS.forEach((id) => {
+    const grid = UIForge.renderUIIcon(id, { outline: true });
+    const filename = `${id}.png`;
+    writePNG(path.join(iconsDir, filename), grid, scale);
+    icons[id] = { file: `icons/${filename}`, size: 16 * scale };
+  });
+
+  fs.writeFileSync(
+    path.join(outDir, 'manifest.json'),
+    JSON.stringify({
+      generator: 'pixel-avatar-forge',
+      version: '2.1.0',
+      scale,
+      frames,
+      icons
+    }, null, 2),
+    'utf8'
+  );
+  console.log(`Exported UI kit to ${outDir}: ${UI_FRAME_IDS.length} 9-slice frames + ${UI_ICON_IDS.length} icons (scale ${scale}x)`);
+}
+
+function cmdSurfaces(flags) {
+  const outDir = path.resolve(flags['out-dir'] || './surfaces');
+  const scale = Math.max(1, Math.min(4, Number(flags.scale) || 1));
+  ensureDir(outDir);
+
+  const surfaces = {};
+  SURFACE_IDS.forEach((id) => {
+    const grid = SurfaceForge.renderSurface(id);
+    const filename = `${id}.png`;
+    writePNG(path.join(outDir, filename), grid, scale);
+    surfaces[id] = {
+      file: filename,
+      width: grid.width * scale,
+      height: grid.height * scale
+    };
+  });
+
+  fs.writeFileSync(
+    path.join(outDir, 'manifest.json'),
+    JSON.stringify({
+      generator: 'pixel-avatar-forge',
+      version: '2.1.0',
+      scale,
+      surfaces
+    }, null, 2),
+    'utf8'
+  );
+  console.log(`Exported ${SURFACE_IDS.length} surface textures to ${outDir} (scale ${scale}x)`);
+}
+
 function cmdServe(flags) {
   const port = Number(flags.port) || 4173;
   const rootDir = path.resolve(__dirname, '..');
@@ -335,6 +410,8 @@ function main() {
     case 'expressions': return cmdExpressions(flags);
     case 'batch': return cmdBatch(flags);
     case 'item': return cmdItem(flags);
+    case 'ui-pack': return cmdUiPack(flags);
+    case 'surfaces': return cmdSurfaces(flags);
     case 'godot-pack': return cmdGodotPack(flags);
     case 'serve': return cmdServe(flags);
     case 'help':
