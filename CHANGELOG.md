@@ -4,6 +4,14 @@ All notable changes to Pixel Avatar Forge are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-12
+
+### Changed
+- Relicensed project from MIT to **GNU General Public License v3.0 (`GPL-3.0`)** in `LICENSE`, `package.json`, and `README.md`.
+
+### Added
+- Comprehensive documentation suite: `ARCHITECTURE.md` (with Mermaid system diagram), `DESIGN.md` (48×48 Paper Doll, 16-layer Z-order, 5-tone palette swapping, 4×4 Bayer dithering), `KNOWLEDGE.md`, `TASKS.md`, and `ROADMAP.md`.
+
 ## [2.0.0] - 2026-12-12
 
 ### Added

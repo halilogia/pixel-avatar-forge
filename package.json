@@ -21,7 +21,7 @@
     "zero-dependency",
     "png"
   ],
-  "license": "MIT",
+  "license": "GPL-3.0",
   "engines": {
     "node": ">=18.0.0"
   }

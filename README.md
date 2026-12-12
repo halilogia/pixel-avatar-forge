@@ -2,7 +2,7 @@
 
 **Zero-dependency parametric 48×48 pixel art avatar & 32×32 item forge with deterministic DNA/seeds, expression overlays, pure-JS PNG export, CLI, Godot 4 asset packs, and an AI agent skill.**
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
 ![Node.js 18+](https://img.shields.io/badge/node-%3E%3D18.0.0-green.svg)
 ![Godot 4 Ready](https://img.shields.io/badge/Godot-4.x_Ready-478cbf.svg)
@@ -258,7 +258,7 @@ pixel-avatar-forge/
 ├── SKILL.md                # AI agent skill definition
 ├── CONTRIBUTING.md         # Contributor guide
 ├── CHANGELOG.md            # Version history (v1.0.0 & v2.0.0)
-├── LICENSE                 # MIT License
+├── LICENSE                 # GNU General Public License v3.0 (GPL-3.0)
 └── package.json            # Package metadata & bin mapping (0 deps)
 ```
 
@@ -266,4 +266,4 @@ pixel-avatar-forge/
 
 ## License
 
-Released under the [MIT License](LICENSE) — Copyright © 2026 Halil Emre.
+Released under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE) — Copyright © 2026 Halil Emre.
