@@ -290,8 +290,12 @@
   }
 
   function randomize(mode, currentConfig, locks, seed) {
-    const hasSeed = seed !== undefined && seed !== null && seed !== '';
-    const rand = hasSeed ? mulberry32(Number(seed)) : Math.random;
+    // A non-finite seed (NaN/Infinity) must never be treated as a real seed:
+    // mulberry32(NaN) collapses to a fixed start, so every call would return
+    // the exact same avatar. Fall back to unseeded randomness instead.
+    const seedNum = seed === undefined || seed === null || seed === '' ? NaN : Number(seed);
+    const hasSeed = Number.isFinite(seedNum);
+    const rand = hasSeed ? mulberry32(seedNum) : Math.random;
 
     const base = Object.assign({}, createDefaultConfig(), currentConfig || {});
     const locked = locks || {};
@@ -418,11 +422,31 @@
       { transparentBg: false, outline: true, expression: 'neutral', baseSeed: null },
       options
     );
+    const expression = EXPRESSIONS.includes(opts.expression) ? opts.expression : 'neutral';
+
+    const hasBaseSeed = opts.baseSeed !== null && opts.baseSeed !== undefined;
+    const rawSeed = opts.baseSeed;
+    if (
+      hasBaseSeed &&
+      (typeof rawSeed === 'boolean' || rawSeed === '' || !Number.isFinite(Number(rawSeed)))
+    ) {
+      throw new RangeError(
+        `generateBatchSheet: baseSeed must be a finite number (received ${String(rawSeed)})`
+      );
+    }
+
+    // Drawing options are captured now so callers can re-render an individual
+    // tile later (e.g. the collection card -> editor hand-off) and get exactly
+    // the same portrait that ended up in the sheet.
+    const drawOptions = {
+      transparentBg: Boolean(opts.transparentBg),
+      outline: Boolean(opts.outline),
+      expression
+    };
 
     const seen = new Set();
     const configs = [];
     let attempts = 0;
-    const hasBaseSeed = opts.baseSeed !== null && opts.baseSeed !== undefined;
     while (configs.length < n && attempts < n * 10) {
       attempts++;
       const seed = hasBaseSeed ? Number(opts.baseSeed) + attempts : undefined;
@@ -453,7 +477,7 @@
     const metadata = [];
 
     configs.forEach((item, idx) => {
-      const { grid, activeLayers } = compose(item.cfg, opts);
+      const { grid, activeLayers } = compose(item.cfg, drawOptions);
       const col = idx % cols;
       const row = Math.floor(idx / cols);
 
@@ -483,6 +507,7 @@
       grid: sheetGrid,
       canvas: sheetCanvas,
       configs,
+      options: drawOptions,
       metadataJson: JSON.stringify(
         {
           generator: 'Pixel Avatar Forge',
@@ -492,6 +517,9 @@
           cols,
           rows,
           count: configs.length,
+          expression,
+          transparentBg: drawOptions.transparentBg,
+          outline: drawOptions.outline,
           items: metadata
         },
         null,

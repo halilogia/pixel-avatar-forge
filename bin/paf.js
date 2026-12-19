@@ -58,6 +58,28 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+/**
+ * Resolve an explicitly provided --seed flag to a finite number.
+ *
+ * A bare `--seed` (parsed as `true`) or an unparsable value (`--seed abc`)
+ * would otherwise reach the PRNG as NaN, which collapses every attempt onto
+ * the same starting state and silently shrinks the output. Reject it before
+ * anything is written to disk.
+ */
+function resolveSeed(flags, fallback, commandLabel) {
+  if (flags.seed === undefined) return fallback;
+  const raw = flags.seed;
+  const value = raw === true || raw === '' ? NaN : Number(raw);
+  if (!Number.isFinite(value)) {
+    const shown = raw === true ? '(no value given)' : `"${String(raw)}"`;
+    console.error(
+      `Error: invalid --seed value ${shown} for "${commandLabel}". Provide a finite number, e.g. --seed 1337.`
+    );
+    process.exit(1);
+  }
+  return value;
+}
+
 function writePNG(filePath, grid, scale) {
   ensureDir(path.dirname(filePath));
   const buf = grid.toPNGBuffer(scale);
@@ -95,7 +117,7 @@ function cmdAvatar(flags) {
       process.exit(1);
     }
   } else {
-    const seed = flags.seed !== undefined ? Number(flags.seed) : 1337;
+    const seed = resolveSeed(flags, 1337, 'avatar');
     cfg = Composer.randomize(flags.mode || 'natural', null, null, seed);
   }
 
@@ -118,7 +140,7 @@ function cmdExpressions(flags) {
       process.exit(1);
     }
   } else {
-    const seed = flags.seed !== undefined ? Number(flags.seed) : 42;
+    const seed = resolveSeed(flags, 42, 'expressions');
     cfg = Composer.randomize(flags.mode || 'natural', null, null, seed);
   }
 
@@ -133,12 +155,14 @@ function cmdExpressions(flags) {
 }
 
 function cmdBatch(flags) {
+  // Validate the seed before any PNG is written: a NaN seed makes every attempt
+  // reuse the same PRNG start, so the DNA dedupe loop collapses the collection.
+  const baseSeed = resolveSeed(flags, 1000, 'batch');
   const count = Number(flags.count) || 24;
   const mode = flags.mode || 'natural';
   const scale = Number(flags.scale) || 2;
   const transparentBg = Boolean(flags.transparent);
   const out = path.resolve(flags.out || 'sheet.png');
-  const baseSeed = flags.seed !== undefined ? Number(flags.seed) : 1000;
 
   const result = Composer.generateBatchSheet(count, mode, scale, {
     transparentBg,

@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const {
   PNGEncoder,
   PixelGrid,
   Composer,
+  Clipboard,
   ItemForge,
   UIForge,
   SurfaceForge,
@@ -18,6 +24,7 @@ const {
 } = require('../src/index.js');
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const CLI_PATH = fileURLToPath(new URL('../bin/paf.js', import.meta.url));
 
 function readPngDims(buf) {
   assert.ok(Buffer.isBuffer(buf), 'output should be a Buffer');
@@ -174,3 +181,153 @@ test('SurfaceForge renders all 6 parametric tileable surface textures', () => {
     assert.equal(dims.height, grid.height);
   }
 });
+
+// --- Regression controls -----------------------------------------------------
+
+function makeTempDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'paf-test-'));
+}
+
+function runCli(args, cwd) {
+  return spawnSync(process.execPath, [CLI_PATH, ...args], { cwd, encoding: 'utf8' });
+}
+
+function listPngs(dir) {
+  return fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.png'));
+}
+
+test('CLI batch rejects invalid or valueless --seed without writing any PNG', () => {
+  const dir = makeTempDir();
+  const cases = [
+    { name: 'non-numeric --seed', args: ['batch', '--count', '24', '--seed', 'abc', '--out', path.join(dir, 'abc.png')] },
+    { name: 'non-numeric --seed=abc', args: ['batch', '--count', '24', '--seed=abc', '--out', path.join(dir, 'eq.png')] },
+    { name: 'valueless --seed', args: ['batch', '--count', '24', '--seed', '--out', path.join(dir, 'novalue.png')] },
+    { name: 'empty --seed=', args: ['batch', '--count', '24', '--seed=', '--out', path.join(dir, 'empty.png')] }
+  ];
+
+  for (const c of cases) {
+    const res = runCli(c.args, dir);
+    assert.notEqual(res.status, 0, `${c.name}: expected a non-zero exit code`);
+    assert.match(res.stderr, /invalid --seed/i, `${c.name}: expected a clear seed error`);
+    assert.deepEqual(listPngs(dir), [], `${c.name}: no PNG may be written`);
+  }
+});
+
+test('CLI batch is deterministic for a valid seed and defaults to 24 avatars', () => {
+  const dirA = makeTempDir();
+  const dirB = makeTempDir();
+
+  const first = runCli(['batch', '--seed', '202601', '--out', path.join(dirA, 'sheet.png')], dirA);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /24 avatars/);
+
+  const second = runCli(['batch', '--seed', '202601', '--out', path.join(dirB, 'sheet.png')], dirB);
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /24 avatars/);
+
+  const pngA = fs.readFileSync(path.join(dirA, 'sheet.png'));
+  const pngB = fs.readFileSync(path.join(dirB, 'sheet.png'));
+  assert.ok(pngA.equals(pngB), 'same valid seed must produce byte-identical sheets');
+  const dims = readPngDims(pngA);
+  assert.equal(dims.width, 480);
+  assert.equal(dims.height, 480);
+
+  // No --seed: keep the existing default behaviour (24 unique avatars).
+  const dirC = makeTempDir();
+  const fallback = runCli(['batch', '--out', path.join(dirC, 'default.png')], dirC);
+  assert.equal(fallback.status, 0, fallback.stderr);
+  assert.match(fallback.stdout, /24 avatars/);
+  const defaultDims = readPngDims(fs.readFileSync(path.join(dirC, 'default.png')));
+  assert.equal(defaultDims.width, 480);
+  assert.equal(defaultDims.height, 480);
+});
+
+test('generateBatchSheet rejects a non-finite baseSeed instead of shrinking the collection', () => {
+  for (const bad of [NaN, Infinity, -Infinity, 'abc', true]) {
+    assert.throws(
+      () => Composer.generateBatchSheet(4, 'natural', 1, { baseSeed: bad }),
+      RangeError,
+      `baseSeed ${String(bad)} should be rejected`
+    );
+  }
+  // null / undefined mean "unseeded" and must still work.
+  assert.equal(Composer.generateBatchSheet(4, 'natural', 1, { baseSeed: null }).configs.length, 4);
+});
+
+test('generateBatchSheet exposes the draw options used, and a card re-rendered with them matches the sheet', () => {
+  const res = Composer.generateBatchSheet(4, 'natural', 1, {
+    baseSeed: 321,
+    expression: 'angry',
+    transparentBg: true,
+    outline: false
+  });
+  assert.equal(res.configs.length, 4);
+  assert.deepEqual(res.options, { transparentBg: true, outline: false, expression: 'angry' });
+  assert.equal(JSON.parse(res.metadataJson).expression, 'angry');
+
+  // What the collection card (and later the editor) renders from res.options
+  // must be pixel-identical to the first tile inside the sheet.
+  const card = Composer.compose(res.configs[0].cfg, res.options);
+  assert.equal(card.expression, 'angry');
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) {
+      assert.equal(res.grid.get(x, y), card.grid.get(x, y), `tile mismatch at ${x},${y}`);
+    }
+  }
+
+  // Same seed with the default identity options must look different (angry
+  // overlay + transparent background + no outline all change pixels).
+  const neutral = Composer.generateBatchSheet(4, 'natural', 1, { baseSeed: 321 });
+  assert.deepEqual(neutral.options, { transparentBg: false, outline: true, expression: 'neutral' });
+  assert.notDeepEqual(res.grid.toPNGBuffer(1), neutral.grid.toPNGBuffer(1));
+});
+
+test('Clipboard.copyText succeeds only when a copy actually happened', async () => {
+  // Clipboard API present and resolving -> reported as clipboard success.
+  const written = [];
+  let res = await Clipboard.copyText('dna-code', {
+    clipboard: { writeText: (t) => { written.push(t); return Promise.resolve(); } }
+  });
+  assert.deepEqual(res, { ok: true, method: 'clipboard' });
+  assert.deepEqual(written, ['dna-code']);
+
+  // Clipboard API rejects -> legacy fallback is attempted and may succeed.
+  let selected = 0;
+  res = await Clipboard.copyText('dna-code', {
+    clipboard: { writeText: () => Promise.reject(new Error('permission denied')) },
+    execCommand: (cmd) => { assert.equal(cmd, 'copy'); return true; },
+    beforeFallback: () => { selected++; }
+  });
+  assert.deepEqual(res, { ok: true, method: 'execCommand' });
+  assert.equal(selected, 1, 'fallback should select the field before copying');
+
+  // Clipboard API missing -> legacy fallback returning false is NOT success.
+  res = await Clipboard.copyText('dna-code', { clipboard: undefined, execCommand: () => false });
+  assert.deepEqual(res, { ok: false, method: null });
+
+  // Clipboard API rejects and legacy fallback returns false -> failure, no reject.
+  res = await Clipboard.copyText('dna-code', {
+    clipboard: { writeText: () => Promise.reject(new Error('permission denied')) },
+    execCommand: () => false
+  });
+  assert.deepEqual(res, { ok: false, method: null });
+
+  // Clipboard API throws synchronously -> fallback still runs.
+  res = await Clipboard.copyText('dna-code', {
+    clipboard: { writeText: () => { throw new Error('insecure context'); } },
+    execCommand: () => true
+  });
+  assert.deepEqual(res, { ok: true, method: 'execCommand' });
+
+  // Both paths throw -> resolved failure, never an unhandled rejection.
+  res = await Clipboard.copyText('dna-code', {
+    clipboard: null,
+    execCommand: () => { throw new Error('blocked'); }
+  });
+  assert.deepEqual(res, { ok: false, method: null });
+
+  // Nothing available at all.
+  res = await Clipboard.copyText('dna-code', { clipboard: undefined, execCommand: null });
+  assert.deepEqual(res, { ok: false, method: null });
+});
+

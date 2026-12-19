@@ -8,6 +8,7 @@ require('../js/traits-base.js');
 require('../js/traits-face.js');
 require('../js/traits-hair-acc.js');
 require('../js/composer.js');
+require('../js/clipboard.js');
 require('../js/item-forge.js');
 require('../js/ui-forge.js');
 require('../js/surface-forge.js');
@@ -21,6 +22,7 @@ module.exports = {
   Palettes: PF.Palettes,
   Traits: PF.Traits,
   Composer: PF.Composer,
+  Clipboard: PF.Clipboard,
   ItemForge: PF.ItemForge,
   UIForge: PF.UIForge,
   SurfaceForge: PF.SurfaceForge,

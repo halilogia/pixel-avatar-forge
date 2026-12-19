@@ -110,6 +110,30 @@
     }
   }
 
+  /**
+   * Align the editor state (and the controls that show it) with the drawing
+   * options a batch card was generated with, so the portrait the user opens is
+   * the portrait they clicked.
+   */
+  function applyDrawOptions(options) {
+    if (!options) return;
+    const expr = options.expression;
+    if (expr && Composer.EXPRESSIONS.includes(expr)) {
+      state.expression = expr;
+      if (expressionSelect) expressionSelect.value = expr;
+    }
+    if (typeof options.transparentBg === 'boolean') {
+      state.transparentBg = options.transparentBg;
+      const toggle = document.getElementById('toggleTransparent');
+      if (toggle) toggle.checked = state.transparentBg;
+    }
+    if (typeof options.outline === 'boolean') {
+      state.outline = options.outline;
+      const toggle = document.getElementById('toggleOutline');
+      if (toggle) toggle.checked = state.outline;
+    }
+  }
+
   function renderInspector() {
     const groups = CATEGORIES[state.activeCategory] || [];
     inspectorContent.innerHTML = '';
@@ -338,12 +362,24 @@
   });
 
   document.getElementById('btnCopyDna').addEventListener('click', () => {
-    navigator.clipboard.writeText(dnaInput.value).then(() => {
-      showToast('DNA kodu panoya kopyalandı.');
-    }).catch(() => {
+    PF.Clipboard.copyText(dnaInput.value, {
+      // execCommand('copy') needs the text selected first.
+      beforeFallback: () => {
+        dnaInput.focus();
+        dnaInput.select();
+      }
+    }).then((result) => {
+      if (result.ok) {
+        showToast(
+          result.method === 'clipboard' ? 'DNA kodu panoya kopyalandı.' : 'DNA kodu kopyalandı.'
+        );
+        return;
+      }
+      // Neither the Clipboard API nor the legacy path worked: keep the DNA
+      // selected and ask the user to copy it by hand instead of lying.
+      dnaInput.focus();
       dnaInput.select();
-      document.execCommand('copy');
-      showToast('DNA kodu kopyalandı.');
+      showToast('Kopyalama başarısız — DNA seçildi, Ctrl+C ile elle kopyalayın.');
     });
   });
 
@@ -367,9 +403,18 @@
 
     const result = Composer.generateBatchSheet(count, mode, scale, {
       transparentBg: state.transparentBg,
-      outline: state.outline
+      outline: state.outline,
+      expression: state.expression
     });
     state.batchResult = result;
+
+    // Snapshot of what the sheet was actually drawn with. Cards and the editor
+    // hand-off both reuse it, so a later toggle can't desync them.
+    const drawOptions = result.options || {
+      transparentBg: state.transparentBg,
+      outline: state.outline,
+      expression: state.expression
+    };
 
     const gridEl = document.getElementById('batchGrid');
     gridEl.innerHTML = '';
@@ -378,10 +423,7 @@
       const card = document.createElement('button');
       card.className = 'batch-card';
       const c = document.createElement('canvas');
-      const { grid } = Composer.compose(item.cfg, {
-        transparentBg: state.transparentBg,
-        outline: state.outline
-      });
+      const { grid } = Composer.compose(item.cfg, drawOptions);
       grid.renderToCanvas(c, 2);
 
       const label = document.createElement('span');
@@ -390,6 +432,7 @@
       card.appendChild(label);
       card.addEventListener('click', () => {
         state.config = item.cfg;
+        applyDrawOptions(drawOptions);
         renderMain();
         renderInspector();
         document.querySelector('.mode-tab[data-view="editor"]').click();
