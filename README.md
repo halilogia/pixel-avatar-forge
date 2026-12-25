@@ -7,6 +7,9 @@
 ![Node.js 18+](https://img.shields.io/badge/node-%3E%3D18.0.0-green.svg)
 ![Godot 4 Ready](https://img.shields.io/badge/Godot-4.x_Ready-478cbf.svg)
 ![CLI Included](https://img.shields.io/badge/CLI-paf-orange.svg)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open-72e0d1.svg)](https://halilogia.github.io/pixel-avatar-forge/)
+
+**[Open the live studio in your browser](https://halilogia.github.io/pixel-avatar-forge/)** — no install required.
 
 <p align="center">
   <img src="docs/showcase-sheet.png" alt="Pixel Avatar Forge 24-avatar natural batch sheet" width="480" />
